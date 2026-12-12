@@ -6,18 +6,6 @@ const domains = {
     description: "Inspect or update the local CLI runtime.",
     load: () => import("./domains/system.js"),
   },
-  gitlab: {
-    description: "Inspect GitLab projects and merge requests.",
-    load: () => import("./domains/gitlab.js"),
-  },
-  jenkins: {
-    description: "Inspect Jenkins jobs and build results.",
-    load: () => import("./domains/jenkins.js"),
-  },
-  debug: {
-    description: "Inspect Linux Core Dumps and collect debugger evidence.",
-    load: () => import("./domains/debug.js"),
-  },
   skills: {
     description: "Manage bundled Agent Skills for TRAE.",
     load: () => import("./domains/skills.js"),

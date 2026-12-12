@@ -22,8 +22,7 @@ skills/
 
 ## 命名规则
 
-- 使用小写 kebab-case。平台型 Skill 使用平台名，例如 `gitlab`、`jenkins`；工具入口 Skill 使用工具名，例如 `engineer-cli`。
-- 平台型 Skill 的目录名表达平台，具体命令和工作流放入其 `references/`，例如 `jenkins/references/jenkins-build.md`。
+- 使用小写 kebab-case，例如工具入口 `engineer-cli`。
 - 任务型 Skill 仅在能力跨平台或确实需要独立触发、独立安装时单独建立；不要为平台内每个子命令都创建一个顶层 Skill。
 - 不使用 `shared`、`common`、`example`、`misc` 等无法说明职责的名称。
 - 不同 Skill 之间确实存在公共规则时，先判断是否应沉淀为 CLI 的公共行为或单独的规范文档，不要为了复用而强行创建一个通用 Skill。
@@ -59,7 +58,7 @@ CLI 安装后，使用以下命令部署随 npm 包分发的 Skill：
 engineer-cli skills list
 engineer-cli skills install --all
 engineer-cli --yes skills install --all
-engineer-cli --yes skills install gitlab
+engineer-cli --yes skills install engineer-cli
 engineer-cli --yes skills install --all --scope project --workspace .
 engineer-cli --yes skills update --all
 engineer-cli --yes skills uninstall --all
@@ -75,26 +74,7 @@ npm 安装不会自动修改 TRAE 用户目录。Skill 文件由 CLI 从当前 n
 
 - 目录：`skills/engineer-cli/`
 - 用途：说明 CLI 定位、命令发现、全局参数、JSON 输出和通用调用边界。
-- 边界：不承载具体平台操作流程；GitLab 和 Jenkins 任务分别交给对应平台 Skill。
-
-### gitlab
-
-- 目录：`skills/gitlab/`
-- 用途：GitLab 平台统一入口。当前覆盖 MR 信息、Diff、Pipeline、审批和讨论等只读查询，以及 MR 评审工作流。
-- Reference：
-  - `references/gitlab-mr.md`：MR 查询子命令及参数说明。
-  - `references/gitlab-mr-review.md`：组合多个 MR 查询命令的评审流程。
-- 边界：只读；不创建、批准、合并 MR，不重试 Pipeline。
-
-### jenkins
-
-- 目录：`skills/jenkins/`
-- 用途：Jenkins 平台统一入口。当前覆盖 Job、Build、近期构建和 Console Log 查询，以及构建故障诊断工作流。
-- Reference：
-  - `references/jenkins-job.md`：Job 信息和近期构建查询。
-  - `references/jenkins-build.md`：Build 详情和 Console Log 查询。
-  - `references/jenkins-build-diagnosis.md`：组合 Job、Build 和日志证据的故障诊断流程。
-- 边界：只读；不触发、停止、重试构建，不修改 Job 配置。
+- 覆盖本机状态、npm 更新与 TRAE Skill 管理。
 
 ## 设计约定
 

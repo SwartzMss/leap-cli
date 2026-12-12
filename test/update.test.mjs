@@ -42,9 +42,7 @@ test("system update uses npm's active global installation and resolves the scope
   await mkdir(installed, { recursive: true });
   await cp(join(repo, "dist"), join(installed, "dist"), { recursive: true });
   // The fixture sits outside the repository so Node must resolve its dependencies here.
-  for (const name of ["commander", "zod"]) {
-    await cp(join(repo, "node_modules", name), join(installed, "node_modules", name), { recursive: true });
-  }
+  await cp(join(repo, "node_modules", "commander"), join(installed, "node_modules", "commander"), { recursive: true });
   await cp(join(repo, "package.json"), join(installed, "package.json"));
   const nextVersion = `${Number(currentVersion.split(".")[0]) + 1}.0.0`;
   const changelogUrl = "https://github.com/SwartzMss/engineer-cli/blob/main/CHANGELOG.md";

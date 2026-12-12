@@ -6,35 +6,6 @@ import test from "node:test";
 
 const sourceRoot = fileURLToPath(new URL("../src/", import.meta.url));
 
-async function collectFiles(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = [];
-
-  for (const entry of entries) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...await collectFiles(path));
-    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
-      files.push(path);
-    }
-  }
-
-  return files;
-}
-
-test("API layer does not depend on CLI context or CLI modules", async () => {
-  const apiFiles = await collectFiles(join(sourceRoot, "api"));
-
-  for (const path of apiFiles) {
-    const source = await readFile(path, "utf8");
-    assert.doesNotMatch(
-      source,
-      /\bCliContext\b|from\s+["'][^"']*\/cli\//,
-      `API module must not depend on CLI context: ${path}`,
-    );
-  }
-});
-
 test("domain command modules defer Handler imports until command execution", async () => {
   const domainDirectory = join(sourceRoot, "cli", "commands", "domains");
   const entries = await readdir(domainDirectory, { withFileTypes: true });

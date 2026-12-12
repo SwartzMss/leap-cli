@@ -15,47 +15,13 @@ test("CLI exposes root and selected-domain help plus version", () => {
   const help = runCli(["--help"]);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /system/);
-  assert.match(help.stdout, /gitlab/);
-  assert.match(help.stdout, /jenkins/);
   assert.doesNotMatch(help.stdout, /^\s+event\b/m);
-  assert.match(help.stdout, /debug/);
   assert.match(help.stdout, /^Usage: engineer-cli\b/m);
   assert.doesNotMatch(help.stdout, /--verbose/);
 
   const domainHelp = runCli(["system", "--help"]);
   assert.equal(domainHelp.status, 0);
   assert.match(domainHelp.stdout, /status/);
-
-  const gitlabHelp = runCli(["gitlab", "mr", "--help"]);
-  assert.equal(gitlabHelp.status, 0);
-  assert.match(gitlabHelp.stdout, /get/);
-  assert.match(gitlabHelp.stdout, /diff/);
-  assert.match(gitlabHelp.stdout, /approvals/);
-
-  const jenkinsHelp = runCli(["jenkins", "job", "--help"]);
-  assert.equal(jenkinsHelp.status, 0);
-  assert.match(jenkinsHelp.stdout, /get/);
-  assert.match(jenkinsHelp.stdout, /builds/);
-
-  const buildHelp = runCli(["jenkins", "build", "--help"]);
-  assert.equal(buildHelp.status, 0);
-  assert.match(buildHelp.stdout, /log/);
-
-  const debugHelp = runCli(["debug", "--help"]);
-  assert.equal(debugHelp.status, 0);
-  assert.match(debugHelp.stdout, /doctor/);
-  assert.match(debugHelp.stdout, /core/);
-
-  const coreHelp = runCli(["debug", "core", "--help"]);
-  assert.equal(coreHelp.status, 0);
-  for (const command of ["inspect", "analyze", "threads", "backtrace", "frame", "registers", "libraries", "export"]) {
-    assert.match(coreHelp.stdout, new RegExp(command));
-  }
-
-  const inspectHelp = runCli(["debug", "core", "inspect", "--help"]);
-  assert.equal(inspectHelp.status, 0);
-  assert.match(inspectHelp.stdout, /--core <path>/);
-  assert.match(inspectHelp.stdout, /--exe <path>/);
 
   const skillsHelp = runCli(["skills", "--help"]);
   assert.equal(skillsHelp.status, 0);
@@ -124,15 +90,12 @@ test("JSON parse errors use the same one-line stdout envelope", () => {
   assert.match(payload.error.hint, /engineer-cli --help/);
 });
 
-test("debug doctor returns a structured local toolchain report", () => {
-  const result = runCli(["--json", "debug", "doctor"]);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim().split(/\\r?\\n/).length, 1);
-
-  const envelope = JSON.parse(result.stdout);
-  assert.equal(envelope.status, "success");
-  assert.equal(typeof envelope.data.supportedHost, "boolean");
-  assert.equal(typeof envelope.data.ready, "boolean");
-  assert.equal(typeof envelope.data.tools.gdb.available, "boolean");
-  assert.equal(typeof envelope.data.tools.readelf.available, "boolean");
+test("removed domains are absent from help and rejected as commands", () => {
+  const help = runCli(["--help"]);
+  assert.doesNotMatch(help.stdout, /^\s+(gitlab|jenkins|debug)\b/m);
+  for (const domain of ["gitlab", "jenkins", "debug"]) {
+    const result = runCli(["--json", domain]);
+    assert.notEqual(result.status, 0);
+    assert.equal(JSON.parse(result.stdout).error.code, "INVALID_ARGUMENTS");
+  }
 });

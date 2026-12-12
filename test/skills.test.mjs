@@ -40,7 +40,7 @@ async function isMissing(path) {
 test("TRAE Skills can be listed, previewed, installed, updated, and safely uninstalled", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "engineer-cli-trae-skills-"));
   const targetRoot = join(workspace, ".trae", "skills");
-  const skillDirectory = join(targetRoot, "gitlab");
+  const skillDirectory = join(targetRoot, "engineer-cli");
   const markerPath = join(skillDirectory, ".engineer-cli-managed.json");
 
   try {
@@ -51,19 +51,14 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     assert.equal(list.payload.status, "success");
     assert.equal(list.payload.data.agent, "TRAE");
     assert.equal(list.payload.data.scope, "project");
-    assert.ok(
-      list.payload.data.skills.some((skill) => skill.name === "gitlab"),
-    );
-    assert.ok(list.payload.data.skills.some((skill) => skill.name === "jenkins"));
-    assert.ok(list.payload.data.skills.some((skill) => skill.name === "engineer-cli"));
-    assert.equal(
-      list.payload.data.skills.find((skill) => skill.name === "gitlab").status,
-      "not-installed",
+    assert.deepEqual(
+      list.payload.data.skills.map(({ name, status }) => ({ name, status })),
+      [{ name: "engineer-cli", status: "not-installed" }],
     );
     assert.equal(await isMissing(join(workspace, ".trae")), true);
 
     const preview = runJson([
-      "skills", "install", "gitlab",
+      "skills", "install", "engineer-cli",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(preview.exitCode, 0, preview.stderr);
@@ -72,23 +67,21 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     assert.equal(await isMissing(skillDirectory), true);
 
     const installed = runJson([
-      "--yes", "skills", "install", "gitlab",
+      "--yes", "skills", "install", "engineer-cli",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(installed.exitCode, 0, installed.stderr);
     assert.equal(installed.payload.status, "success");
-    assert.deepEqual(installed.payload.data.installed, ["gitlab"]);
-    assert.match(await readFile(join(skillDirectory, "SKILL.md"), "utf8"), /name: gitlab/);
-    assert.match(await readFile(join(skillDirectory, "references", "gitlab-mr.md"), "utf8"), /gitlab mr get/);
-    assert.match(await readFile(join(skillDirectory, "references", "gitlab-mr-review.md"), "utf8"), /评审结论/);
+    assert.deepEqual(installed.payload.data.installed, ["engineer-cli"]);
+    assert.match(await readFile(join(skillDirectory, "SKILL.md"), "utf8"), /name: engineer-cli/);
 
     const marker = JSON.parse(await readFile(markerPath, "utf8"));
     assert.equal(marker.managedBy, "engineer-cli");
-    assert.equal(marker.skillName, "gitlab");
+    assert.equal(marker.skillName, "engineer-cli");
     assert.equal(typeof marker.packageVersion, "string");
 
     const updatePreview = runJson([
-      "skills", "update", "gitlab",
+      "skills", "update", "engineer-cli",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(updatePreview.exitCode, 0, updatePreview.stderr);
@@ -98,16 +91,16 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     const localFile = join(skillDirectory, "local-edit.txt");
     await writeFile(localFile, "local custom content", "utf8");
     const updated = runJson([
-      "--yes", "skills", "update", "gitlab",
+      "--yes", "skills", "update", "engineer-cli",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(updated.exitCode, 0, updated.stderr);
     assert.equal(updated.payload.status, "success");
-    assert.deepEqual(updated.payload.data.updated, ["gitlab"]);
+    assert.deepEqual(updated.payload.data.updated, ["engineer-cli"]);
     assert.equal(await isMissing(localFile), true);
 
     const uninstallPreview = runJson([
-      "skills", "uninstall", "gitlab",
+      "skills", "uninstall", "engineer-cli",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(uninstallPreview.exitCode, 0, uninstallPreview.stderr);
@@ -115,19 +108,19 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
     assert.equal(await isMissing(skillDirectory), false);
 
     const uninstalled = runJson([
-      "--yes", "skills", "uninstall", "gitlab",
+      "--yes", "skills", "uninstall", "engineer-cli",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.equal(uninstalled.exitCode, 0, uninstalled.stderr);
     assert.equal(uninstalled.payload.status, "success");
-    assert.deepEqual(uninstalled.payload.data.uninstalled, ["gitlab"]);
+    assert.deepEqual(uninstalled.payload.data.uninstalled, ["engineer-cli"]);
     assert.equal(await isMissing(skillDirectory), true);
 
     await mkdir(skillDirectory, { recursive: true });
     const userFile = join(skillDirectory, "SKILL.md");
     await writeFile(userFile, "user-owned skill", "utf8");
     const conflict = runJson([
-      "--yes", "skills", "install", "gitlab",
+      "--yes", "skills", "install", "engineer-cli",
       "--scope", "project", "--workspace", workspace,
     ]);
     assert.notEqual(conflict.exitCode, 0);
@@ -139,9 +132,9 @@ test("TRAE Skills can be listed, previewed, installed, updated, and safely unins
   }
 });
 
-test("a null Skill marker is reported as a conflict without hiding other Skills", async () => {
+test("a null Skill marker is reported as a conflict", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "engineer-cli-trae-skills-"));
-  const directory = join(workspace, ".trae", "skills", "gitlab");
+  const directory = join(workspace, ".trae", "skills", "engineer-cli");
 
   try {
     await mkdir(directory, { recursive: true });
@@ -150,8 +143,7 @@ test("a null Skill marker is reported as a conflict without hiding other Skills"
     const list = runJson(["skills", "list", "--scope", "project", "--workspace", workspace]);
     assert.equal(list.exitCode, 0, JSON.stringify(list.payload));
     assert.equal(list.payload.status, "success");
-    assert.equal(list.payload.data.skills.find((skill) => skill.name === "gitlab").status, "conflict");
-    assert.equal(list.payload.data.skills.find((skill) => skill.name === "jenkins").status, "not-installed");
+    assert.equal(list.payload.data.skills.find((skill) => skill.name === "engineer-cli").status, "conflict");
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }

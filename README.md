@@ -1,8 +1,8 @@
 # engineer-cli
 
-面向工程师与 AI Agent 的统一 CLI，用同一套命令约定连接平台和本机工具，并通过 Skill 组合工作流。
+面向工程师与 AI Agent 的轻量 CLI，用于查询运行环境、更新 CLI，以及管理 TRAE 中的 engineer-cli Skill。
 
-项目采用 **TypeScript + Node.js**。CLI 提供确定、可组合的平台访问能力；Skill 负责识别任务场景并组合 CLI 命令。工程师和 Agent 使用同一套命令与输出契约。
+项目采用 **TypeScript + Node.js**。工程师和 Agent 使用同一套命令，支持人类可读文本和单行 JSON。
 
 ## 环境要求
 
@@ -75,21 +75,11 @@ engineer-cli --help
 
 JSON 模式下，最终结果写入 stdout 且只占一行；进度事件写入 stderr，不会污染管道中的 JSON。
 
-`--timeout <毫秒>` 设置单次 HTTP 请求的超时，默认 20000，接受 1 到 2147483647 之间的整数。读取响应体时发生的临时网络错误也会按幂等请求的策略重试。
+`--timeout <毫秒>` 用于 `system update`，设置 npm 更新检查与 Registry 请求的超时。默认 20000，接受 1 到 2147483647 之间的整数。
 
-## Agent Skills
+## Agent Skill
 
-CLI 与 Skill 分工明确：CLI 提供确定的命令能力，Skill 指导 Agent 识别任务、发现命令或组合业务流程。
-
-| Skill | 适用场景 | 职责 |
-| --- | --- | --- |
-| `engineer-cli` | 了解 engineer-cli、发现命令、查看帮助，或调用没有专用业务 Skill 覆盖的基础命令 | 工具级使用说明、命令发现、全局参数和输出约定 |
-| `gitlab` | GitLab 平台操作：MR 查询、Diff、Pipeline、审批、讨论和评审 | 平台入口，根据任务按需加载 MR 命令说明或评审工作流 |
-| `jenkins` | Jenkins 平台操作：Job、Build、近期构建、Console Log 和故障诊断 | 平台入口，根据任务按需加载 Job、Build 或诊断工作流 |
-
-三个 Skill 是独立的同级入口，不是 CLI 的子命令，也不是互相嵌套的 Skill。`gitlab` 和 `jenkins` 分别代表平台能力；具体子命令和跨命令工作流放在各自的 `references/` 中，由平台 Skill 按任务渐进加载。基础 `engineer-cli` Skill 只负责工具通用使用方式。
-
-`engineer-cli`、`gitlab` 和 `jenkins` 三个 Skill 随 npm 包分发。安装 CLI 后，可用 `engineer-cli skills install <名称>` 将其中一个部署到 TRAE。
+npm 包随附 `engineer-cli` Skill，说明命令发现、JSON 输出和更新预览。安装 CLI 后，可将该 Skill 部署到 TRAE。
 
 ### TRAE Skill 安装与管理
 
@@ -111,7 +101,7 @@ engineer-cli skills install --all
 engineer-cli --yes skills install --all
 
 # 安装单个 Skill
-engineer-cli --yes skills install gitlab
+engineer-cli --yes skills install engineer-cli
 
 # 安装到项目目录
 engineer-cli --yes skills install --all --scope project --workspace .
@@ -131,118 +121,6 @@ engineer-cli --yes skills uninstall --all
 - `update` 会替换对应的 engineer-cli 管理目录内容；请勿在已安装目录内维护需要保留的本地修改。
 - npm 安装不会自动修改 TRAE 配置目录，Skill 部署由用户显式执行上述命令。
 
-## GitLab MR 查询
-
-配置 GitLab 实例地址和具有 `read_api` scope 的访问令牌：
-
-```bash
-# Bash
-export ENGINEER_CLI_GITLAB_URL="https://gitlab.example.com"
-export ENGINEER_CLI_GITLAB_TOKEN="<read_api-token>"
-
-# PowerShell
-$env:ENGINEER_CLI_GITLAB_URL = "https://gitlab.example.com"
-$env:ENGINEER_CLI_GITLAB_TOKEN = "<read_api-token>"
-```
-
-支持的只读命令：
-
-```bash
-engineer-cli --json gitlab mr get "group/project" 123
-engineer-cli --json gitlab mr diff "group/project" 123
-engineer-cli --json gitlab mr pipelines "group/project" 123
-engineer-cli --json gitlab mr approvals "group/project" 123
-engineer-cli --json gitlab mr discussions "group/project" 123
-```
-
-项目参数可以使用 GitLab Project ID 或完整路径（包含嵌套 group）。MR IID 是项目内的数字编号，不是全局 MR ID。
-
-Diff、Pipeline 和讨论列表优先使用 GitLab 的 `Link` 分页，也支持 `x-next-page`。当 `data.pagination.truncated` 为 `true` 时，返回的列表只包含已读取的页面。
-
-MR 查询和评审由 `gitlab` Skill 统一路由，具体命令与评审流程按需读取其 `references/`。
-
-## Jenkins 构建查询
-
-配置 Jenkins 实例地址、用户名和该用户的 API Token：
-
-```bash
-# Bash
-export ENGINEER_CLI_JENKINS_URL="https://jenkins.example.com"
-export ENGINEER_CLI_JENKINS_USER="build-reader"
-export ENGINEER_CLI_JENKINS_TOKEN="<user-api-token>"
-
-# PowerShell
-$env:ENGINEER_CLI_JENKINS_URL = "https://jenkins.example.com"
-$env:ENGINEER_CLI_JENKINS_USER = "build-reader"
-$env:ENGINEER_CLI_JENKINS_TOKEN = "<user-api-token>"
-```
-
-也兼容 `JENKINS_URL`、`JENKINS_USER`、`JENKINS_API_TOKEN`（或 `JENKINS_TOKEN`）。Jenkins URL 可以包含反向代理上下文路径，例如 `https://ci.example.com/jenkins`。认证使用用户名和 API Token 的 HTTP Basic Authentication；凭证不放在 URL 或命令行参数中。
-
-只读命令：
-
-```bash
-engineer-cli --json jenkins job get "folder/project"
-engineer-cli --json jenkins job builds "folder/project" 10
-engineer-cli --json jenkins build get "folder/project" 123
-engineer-cli --json jenkins build get "folder/project" lastSuccessfulBuild
-engineer-cli --json jenkins build log "folder/project" 123 200
-```
-
-`job builds` 的数量范围为 1-50，`build log` 默认返回最后 200 行，最多 2000 行。当前不提供触发、重试、停止或修改 Jenkins Job / Build 的命令。
-
-Job、Build 查询和构建诊断由 `jenkins` Skill 统一路由，具体操作说明按需读取其 `references/`。
-
-
-## Linux Core Dump 分析
-
-第一阶段的 `debug` 域面向 Linux 本机 Core Dump 分析。运行环境需要 Node.js 18.19+、GDB 和 GNU binutils（`readelf`）；不要求启动 Agent、HTTP 服务或后台进程。
-
-先检查本机工具链：
-
-```bash
-engineer-cli --json debug doctor
-```
-
-检查 Core 与对应 ELF：
-
-```bash
-engineer-cli --json debug core inspect \
-  --core ./core.1234 \
-  --exe ./application
-```
-
-创建本地分析会话：
-
-```bash
-engineer-cli --json debug core analyze \
-  --core ./core.1234 \
-  --exe ./application \
-  --gdb /usr/bin/gdb \
-  --gdb-timeout 60000
-```
-
-后续命令通过返回的 Analysis ID 复用会话：
-
-```bash
-engineer-cli --json debug core threads --analysis <analysis-id>
-engineer-cli --json debug core backtrace --analysis <analysis-id> --all
-engineer-cli --json debug core backtrace --analysis <analysis-id> --thread 3
-engineer-cli --json debug core frame --analysis <analysis-id> --thread 3 --frame 0 --locals
-engineer-cli --json debug core registers --analysis <analysis-id> --thread 3
-engineer-cli --json debug core libraries --analysis <analysis-id>
-engineer-cli --json debug core export --analysis <analysis-id> --format markdown
-```
-
-说明：
-
-- 第一阶段支持 Linux 本机分析；Windows、QNX 和 Android 暂不在此域的支持范围内。
-- 分析会话默认保存在 `~/.local/state/engineer-cli/debug/sessions/`；可通过 `ENGINEER_CLI_DEBUG_DIR` 指定状态根目录。
-- Core、ELF 和源码不会被复制到会话目录；会话只保存路径、文件元数据和分析证据。
-- `debug core analyze`、会话查询和导出只产生本机副作用，不修改远端平台资源，也不需要 `--yes`。
-- 导出的证据可能包含绝对路径、函数参数和局部变量；分享前请检查敏感信息。
-- CLI 提供调试事实，不自动判断根因；多轮推理和源码调查由外部 Agent / Skill 负责。
-
 ## 架构
 
 ```text
@@ -251,16 +129,10 @@ src/
 ├── cli/
 │   ├── index.ts              根命令、全局选项、根钩子
 │   ├── commands/
-│   │   └── domains/           命令域定义（system、gitlab、jenkins、debug、skills）
+│   │   └── domains/           命令域定义（system、skills）
 │   ├── handlers/              命令处理与结果组织
 │   └── hooks/                 全局前置检查
 ├── runtime/                   本机运行时能力
-├── api/
-│   ├── gitlab/                 GitLab REST API 与响应模型
-│   ├── jenkins/                Jenkins Remote API 与响应模型
-│   └── http/                  远端平台请求基础能力
-├── services/                  可选：跨 API 的可复用领域编排
-├── auth/                      认证提供者接口
 ├── presenters/                JSON / text 统一输出
 └── utils/                      错误、安全策略和进程工具
 
@@ -271,7 +143,3 @@ docs/                           架构与调用链说明
 ```
 
 详细分层、懒加载边界、输出契约和写操作安全策略见 [架构说明](https://github.com/SwartzMss/engineer-cli/blob/main/docs/architecture.md)。
-
-## 当前实现边界
-
-当前包含本机 `system status`、Linux Core Dump 分析、GitLab MR 只读查询和 Jenkins Job / Build 只读查询。Jenkins 支持 Job 状态、最近构建、指定 Build 详情和 Console Log 尾部读取。平台认证通过环境变量提供，API 响应由 Zod 校验；不包含 GitLab MR 写操作或 Jenkins 构建触发、停止、重试和配置修改。
