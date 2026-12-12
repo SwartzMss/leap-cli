@@ -28,8 +28,6 @@ test("npm package publishes the changelog, CLI runtime and bundled Skills", () =
     "CHANGELOG.md",
     "dist/**/*.js",
     "skills/engineer-cli",
-    "skills/gitlab",
-    "skills/jenkins",
   ]);
   assert.equal(packageInfo.scripts.postinstall, undefined);
 });

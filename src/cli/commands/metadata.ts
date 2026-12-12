@@ -7,7 +7,6 @@ export type WritePolicy = "confirm" | "deny";
 export interface CommandMetadata {
   readonly name: string;
   readonly access: CommandAccess;
-  readonly requiredEnv?: readonly string[];
   readonly writePolicy?: WritePolicy;
 }
 

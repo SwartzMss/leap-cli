@@ -48,7 +48,7 @@ const GLOBAL_OPTIONS: readonly GlobalOptionDefinition[] = [
   },
   {
     flags: "--timeout <milliseconds>",
-    description: "HTTP request timeout.",
+    description: "Timeout for npm update checks and registry requests.",
     takesValue: true,
     defaultValue: "20000",
   },
@@ -137,13 +137,13 @@ export async function runCli(
       registerDomainHelp(program);
     }
 
-    program.hook("preAction", async (_rootCommand, actionCommand) => {
+    program.hook("preAction", (_rootCommand, actionCommand) => {
       const metadata = getCommandMetadata(actionCommand);
       const options = program.opts() as Record<string, unknown>;
       commandName = metadata.name;
       const context = createCliContext(options, commandName);
       setCliContext(actionCommand, context);
-      await runRootHooks(context, metadata, {
+      runRootHooks(metadata, {
         json: options.json === true,
         text: options.text === true,
       });

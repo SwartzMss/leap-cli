@@ -9,9 +9,8 @@
 ## 架构边界检查
 
 - [ ] 命令层只负责参数定义和路由
-- [ ] Handler 不承载跨 API 的长流程
-- [ ] Service 不依赖 CLI / Presenter
-- [ ] API 响应经过对应 Schema 校验
+- [ ] Handler 复用 Runtime 或 Skill 管理逻辑
+- [ ] Runtime 不依赖 CLI / Presenter
 - [ ] 新增命令域按需加载，没有从根入口静态加载所有域
 - [ ] 没有绕过统一 Presenter 直接输出业务结果
 
@@ -28,7 +27,6 @@
 - [ ] 只有显式确认才执行 commit
 - [ ] `--dry-run` 优先于 `--yes`
 - [ ] deny 策略不能被命令行参数绕过
-- [ ] 写请求没有不安全的自动重试
 
 ## 验证方式
 
