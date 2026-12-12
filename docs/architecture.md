@@ -35,7 +35,7 @@ engineer-cli 提供本地运行状态、npm 自更新和 TRAE Skill 管理。CLI
 
 ## 设计提案
 
-项目记忆的拟议命令、Skill 触发条件和存储方式见[项目记忆设计提案](project-memory.md)。
+Skill 读取个人偏好的时机、记录范围和确认方式见[个人协作偏好设计提案](personal-preferences.md)。
 
 ## 验证
 
